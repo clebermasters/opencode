@@ -22,6 +22,7 @@ export const SessionTable = sqliteTable(
     title: text().notNull(),
     version: text().notNull(),
     share_url: text(),
+    tmux_pane: text(),
     summary_additions: integer(),
     summary_deletions: integer(),
     summary_files: integer(),

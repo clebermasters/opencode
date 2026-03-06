@@ -52,11 +52,11 @@ export namespace Session {
     const summary =
       row.summary_additions !== null || row.summary_deletions !== null || row.summary_files !== null
         ? {
-            additions: row.summary_additions ?? 0,
-            deletions: row.summary_deletions ?? 0,
-            files: row.summary_files ?? 0,
-            diffs: row.summary_diffs ?? undefined,
-          }
+          additions: row.summary_additions ?? 0,
+          deletions: row.summary_deletions ?? 0,
+          files: row.summary_files ?? 0,
+          diffs: row.summary_diffs ?? undefined,
+        }
         : undefined
     const share = row.share_url ? { url: row.share_url } : undefined
     const revert = row.revert ?? undefined
@@ -65,6 +65,7 @@ export namespace Session {
       slug: row.slug,
       projectID: row.project_id,
       workspaceID: row.workspace_id ?? undefined,
+      tmuxPane: row.tmux_pane ?? undefined,
       directory: row.directory,
       parentID: row.parent_id ?? undefined,
       title: row.title,
@@ -93,6 +94,7 @@ export namespace Session {
       title: info.title,
       version: info.version,
       share_url: info.share?.url,
+      tmux_pane: info.tmuxPane ?? null,
       summary_additions: info.summary?.additions,
       summary_deletions: info.summary?.deletions,
       summary_files: info.summary?.files,
@@ -123,6 +125,7 @@ export namespace Session {
       projectID: z.string(),
       workspaceID: z.string().optional(),
       directory: z.string(),
+      tmuxPane: z.string().optional(),
       parentID: Identifier.schema("session").optional(),
       summary: z
         .object({
@@ -302,6 +305,7 @@ export namespace Session {
       projectID: Instance.project.id,
       directory: input.directory,
       workspaceID: WorkspaceContext.workspaceID,
+      tmuxPane: process.env.TMUX_PANE || undefined,
       parentID: input.parentID,
       title: input.title ?? createDefaultTitle(!!input.parentID),
       permission: input.permission,
@@ -544,6 +548,9 @@ export namespace Session {
     if (WorkspaceContext.workspaceID) {
       conditions.push(eq(SessionTable.workspace_id, WorkspaceContext.workspaceID))
     }
+    if (process.env.TMUX_PANE) {
+      conditions.push(eq(SessionTable.tmux_pane, process.env.TMUX_PANE))
+    }
     if (input?.directory) {
       conditions.push(eq(SessionTable.directory, input.directory))
     }
@@ -584,6 +591,10 @@ export namespace Session {
   }) {
     const conditions: SQL[] = []
 
+    if (process.env.TMUX_PANE) {
+      conditions.push(eq(SessionTable.tmux_pane, process.env.TMUX_PANE))
+    }
+
     if (input?.directory) {
       conditions.push(eq(SessionTable.directory, input.directory))
     }
@@ -609,9 +620,9 @@ export namespace Session {
       const query =
         conditions.length > 0
           ? db
-              .select()
-              .from(SessionTable)
-              .where(and(...conditions))
+            .select()
+            .from(SessionTable)
+            .where(and(...conditions))
           : db.select().from(SessionTable)
       return query.orderBy(desc(SessionTable.time_updated), desc(SessionTable.id)).limit(limit).all()
     })
@@ -661,7 +672,7 @@ export namespace Session {
       for (const child of await children(sessionID)) {
         await remove(child.id)
       }
-      await unshare(sessionID).catch(() => {})
+      await unshare(sessionID).catch(() => { })
       // CASCADE delete handles messages and parts automatically
       Database.use((db) => {
         db.delete(SessionTable).where(eq(SessionTable.id, sessionID)).run()
