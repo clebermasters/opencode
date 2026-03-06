@@ -2,7 +2,7 @@
 set -e
 
 # Target directory for the custom wrapper
-TARGET_DIR="$HOME/.local/bin"
+TARGET_DIR="$HOME/.opencode/bin"
 mkdir -p "$TARGET_DIR"
 
 WRAPPER_PATH="$TARGET_DIR/opencode"
